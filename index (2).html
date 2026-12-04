@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Tapo L530" />
+  <meta name="theme-color" content="#0B0E14" />
+  <title>Tapo L530 — iOS Web Controller</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #151923;
+      --surface-2: #1e2433;
+      --surface-glass: rgba(21, 25, 35, 0.78);
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f5f7fa;
+      --text-muted: #8e98ad;
+      --accent: #00c4cc; /* Tapo Teal */
+      --accent-soft: rgba(0, 196, 204, 0.16);
+      --ios-blue: #0a84ff;
+      --ios-green: #30d158;
+      --ios-orange: #ff9f0a;
+      --ios-red: #ff453a;
+      --ios-purple: #bf5af2;
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --safe-top: env(safe-area-inset-top, 12px);
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: #05070a;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* App Shell (Mobile-First iOS Frame on Desktop, Fullscreen on Mobile) */
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      background: var(--bg);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 80px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+    }
+
+    /* Dynamic ambient glow behind header */
+    .ambient-glow {
+      position: absolute;
+      top: -120px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 360px;
+      height: 360px;
+      border-radius: 50%;
+      filter: blur(85px);
+      opacity: 0.35;
+      pointer-events: none;
+      transition: background 0.25s ease, opacity 0.35s ease;
+      z-index: 0;
+    }
+
+    /* Top Header */
+    .header {
+      position: relative;
+      z-index: 2;
+      padding: calc(var(--safe-top) + 14px) 20px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .header-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .header-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .header-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ios-green);
+      display: inline-block;
+    }
+
+    .status-dot.demo { background: var(--ios-orange); }
+    .status-dot.offline { background: var(--ios-red); }
+
+    .pill-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    /* Main Scrollable Content */
+    .content {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 18px calc(92px + var(--safe-bottom));
+      scrollbar-width: none;
+    }
+    .content::-webkit-scrollbar { display: none; }
+
+    .view { display: none; animation: fadeIn 0.22s ease; }
+    .view.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Bulb Hero Stage */
+    .bulb-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 0 18px;
+      position: relative;
+    }
+
+    .bulb-visual-wrap {
+      position: relative;
+      width: 144px;
+      height: 144px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .bulb-halo {
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      filter: blur(28px);
+      opacity: 0.55;
+      transition: all 0.2s ease;
+    }
+
+    .bulb-circle {
+      position: relative;
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .bulb-circle:active { transform: scale(0.94); }
+
+    .bulb-icon {
+      width: 38px;
+      height: 38px;
+      transition: color 0.2s ease, filter 0.2s ease;
+    }
+
+    .bulb-state-label {
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    .bulb-readout {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .card-value {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* iOS Segmented Control */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .seg-btn.active {
+      background: #2c3447;
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    }
+
+    /* Custom Sliders (iOS thick pill style) */
+    .slider-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="range"].ios-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 36px;
+      border-radius: 18px;
+      background: var(--surface-2);
+      outline: none;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    input[type="range"].ios-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: -410px 0 0 396px var(--accent), 0 2px 6px rgba(0,0,0,0.4);
+      border: 2px solid #fff;
+      cursor: pointer;
+    }
+
+    input[type="range"].temp-slider {
+      background: linear-gradient(90deg, #ff9329 0%, #fff4e5 52%, #cce5ff 100%);
+    }
+
+    input[type="range"].temp-slider::-webkit-slider-thumb {
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    }
+
+    /* Color Wheel Container */
+    .wheel-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 6px 0;
+    }
+
+    .wheel-stage {
+      position: relative;
+      width: 224px;
+      height: 224px;
+      touch-action: none;
+    }
+
+    #colorWheel {
+      width: 224px;
+      height: 224px;
+      border-radius: 50%;
+      cursor: crosshair;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+
+    .wheel-thumb {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.6);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      top: 50%;
+      left: 50%;
+    }
+
+    /* Presets Grid */
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .preset-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.2s ease;
+    }
+
+    .preset-chip:active { transform: scale(0.95); }
+    .preset-chip.active { border-color: var(--accent); background: var(--accent-soft); }
+
+    .preset-swatch {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    }
+
+    .preset-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Quick Swatches Row */
+    .swatch-row {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      padding: 0 4px;
+    }
+
+    .mini-swatch {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.2);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .mini-swatch:active { transform: scale(0.88); }
+
+    /* Smart Section: Shortcuts & Automations */
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 8px 2px 12px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .add-btn {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: none;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .shortcuts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .shortcut-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 112px;
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    .shortcut-card:active { transform: scale(0.96); }
+
+    .shortcut-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .shortcut-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .icon-del {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 16px;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+
+    .shortcut-name {
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 10px;
+    }
+
+    .shortcut-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Automation List */
+    .auto-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .auto-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .auto-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .auto-title {
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .auto-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .auto-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mini-run-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* iOS Toggle Switch */
+    .ios-switch {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .ios-switch input { opacity: 0; width: 0; height: 0; }
+
+    .ios-switch .track {
+      position: absolute;
+      inset: 0;
+      background: #39393d;
+      border-radius: 999px;
+      transition: background 0.2s ease;
+      cursor: pointer;
+    }
+
+    .ios-switch .track::before {
+      content: "";
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      left: 2px;
+      top: 2px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s cubic-bezier(0.3, 1.3, 0.5, 1);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+    }
+
+    .ios-switch input:checked + .track { background: var(--ios-green); }
+    .ios-switch input:checked + .track::before { transform: translateX(20px); }
+
+    /* Form Controls */
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .field input[type="text"],
+    .field input[type="password"],
+    .field input[type="url"],
+    .field input[type="time"],
+    .field input[type="number"],
+    .field select {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .field input:focus, .field select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #041316;
+      border: none;
+      border-radius: 14px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .btn-primary:active { opacity: 0.85; }
+
+    .btn-secondary {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Live Telemetry Log */
+    .log-box {
+      background: #090c12;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: #9be7ea;
+      max-height: 128px;
+      overflow-y: auto;
+      line-height: 1.5;
+      user-select: text;
+    }
+
+    .code-box {
+      background: #090c12;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: #c9d5e8;
+      overflow-x: auto;
+      white-space: pre;
+      user-select: text;
+    }
+
+    /* Bottom iOS Tab Bar */
+    .tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 8px calc(8px + var(--safe-bottom));
+      z-index: 20;
+    }
+
+    .tab-item {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+
+    .tab-item.active { color: var(--accent); }
+    .tab-item svg { width: 22px; height: 22px; }
+
+    /* Modal Sheet (iOS Bottom Sheet) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border-top-left-radius: 26px;
+      border-top-right-radius: 26px;
+      border-top: 1px solid var(--border);
+      padding: 14px 20px calc(24px + var(--safe-bottom));
+      max-height: 85vh;
+      overflow-y: auto;
+      animation: slideUp 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.2);
+      margin: 0 auto 14px;
+    }
+
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .sheet-title {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .sheet-close {
+      background: var(--surface-2);
+      border: none;
+      color: var(--text-muted);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(var(--safe-top) + 12px);
+      left: 50%;
+      transform: translate(-50%, -90px);
+      background: rgba(30, 36, 51, 0.95);
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 99;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+      white-space: nowrap;
+    }
+    .toast.show { transform: translate(-50%, 0); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="ambientGlow" class="ambient-glow"></div>
+    <div id="toast" class="toast">พร้อมใช้งาน</div>
+
+    <!-- Header -->
+    <header class="header">
+      <div class="header-title-group">
+        <div class="header-title" id="deviceTitle">Tapo L530 ห้องนอน</div>
+        <div class="header-sub">
+          <span id="statusDot" class="status-dot demo"></span>
+          <span id="statusText">Demo Mode · Cloud Ready</span>
+        </div>
+      </div>
+      <button class="pill-badge" onclick="switchTab('settings')">
+        <span id="latencyBadge">~0 ms</span>
+      </button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="content">
+      <!-- ==================== VIEW 1: CONTROL ==================== -->
+      <section id="view-control" class="view active">
+        <!-- Bulb Visual & Power Button -->
+        <div class="bulb-hero">
+          <div class="bulb-visual-wrap" onclick="togglePower()" title="แตะเพื่อเปิด/ปิดหลอดไฟ">
+            <div id="bulbHalo" class="bulb-halo"></div>
+            <div id="bulbCircle" class="bulb-circle">
+              <svg id="bulbIcon" class="bulb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18h6"></path>
+                <path d="M10 22h4"></path>
+                <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path>
+              </svg>
+              <span id="bulbStateLabel" class="bulb-state-label">ON</span>
+            </div>
+          </div>
+          <div class="bulb-readout">
+            <span id="readoutMode">Color</span>
+            <span>•</span>
+            <span id="readoutBrightness">80%</span>
+            <span>•</span>
+            <span id="readoutColor">H:185° S:85%</span>
+          </div>
+        </div>
+
+        <!-- Brightness Card -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">ความสว่าง (Brightness)</span>
+            <span class="card-value" id="brightnessVal">80%</span>
+          </div>
+          <div class="slider-wrap">
+            <input id="brightnessSlider" class="ios-slider" type="range" min="1" max="100" value="80" />
+          </div>
+        </div>
+
+        <!-- Mode Selector + Controls -->
+        <div class="card">
+          <div class="segmented">
+            <button class="seg-btn active" data-mode="color" onclick="setLightMode('color')">สี (Color)</button>
+            <button class="seg-btn" data-mode="white" onclick="setLightMode('white')">แสงขาว (White)</button>
+            <button class="seg-btn" data-mode="preset" onclick="setLightMode('preset')">โหมด (Presets)</button>
+          </div>
+
+          <!-- Panel: Color Wheel -->
+          <div id="panel-color" class="wheel-container">
+            <div class="wheel-stage" id="wheelStage">
+              <canvas id="colorWheel" width="224" height="224"></canvas>
+              <div id="wheelThumb" class="wheel-thumb"></div>
+            </div>
+            <div class="swatch-row">
+              <div class="mini-swatch" style="background:#ff3b30" onclick="pickQuickColor(0, 95)"></div>
+              <div class="mini-swatch" style="background:#ff9500" onclick="pickQuickColor(35, 95)"></div>
+              <div class="mini-swatch" style="background:#ffcc00" onclick="pickQuickColor(50, 90)"></div>
+              <div class="mini-swatch" style="background:#34c759" onclick="pickQuickColor(135, 85)"></div>
+              <div class="mini-swatch" style="background:#00c4cc" onclick="pickQuickColor(185, 85)"></div>
+              <div class="mini-swatch" style="background:#5856d6" onclick="pickQuickColor(245, 80)"></div>
+              <div class="mini-swatch" style="background:#ff2d55" onclick="pickQuickColor(340, 88)"></div>
+            </div>
+          </div>
+
+          <!-- Panel: White Color Temp -->
+          <div id="panel-white" class="hidden">
+            <div class="card-header" style="margin-bottom:8px;">
+              <span class="card-title">อุณหภูมิแสง (2500K – 6500K)</span>
+              <span class="card-value" id="tempVal">4000K</span>
+            </div>
+            <input id="tempSlider" class="ios-slider temp-slider" type="range" min="2500" max="6500" step="50" value="4000" />
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); margin-top:8px;">
+              <span>2500K วอร์มไวท์</span>
+              <span>4000K คูลไวท์</span>
+              <span>6500K เดย์ไลท์</span>
+            </div>
+          </div>
+
+          <!-- Panel: Presets -->
+          <div id="panel-preset" class="hidden">
+            <div class="presets-grid">
+              <div class="preset-chip" onclick="applyPreset('movie')">
+                <div class="preset-swatch" style="background:linear-gradient(135deg,#ff7b00,#6a1b9a)"></div>
+                <span class="preset-name">ดูหนัง</span>
+              </div>
+              <div class="preset-chip" onclick="applyPreset('focus')">
+                <div class="preset-swatch" style="background:linear-gradient(135deg,#e3f2fd,#90caf9)"></div>
+                <span class="preset-name">ทำงาน</span>
+              </div>
+              <div class="preset-chip" onclick="applyPreset('relax')">
+                <div class="preset-swatch" style="background:linear-gradient(135deg,#ffca80,#ff8a65)"></div>
+                <span class="preset-name">พักผ่อน</span>
+              </div>
+              <div class="preset-chip" onclick="applyPreset('sunset')">
+                <div class="preset-swatch" style="background:linear-gradient(135deg,#ff512f,#dd2476)"></div>
+                <span class="preset-name">พระอาทิตย์ตก</span>
+              </div>
+              <div class="preset-chip" onclick="applyPreset('ocean')">
+                <div class="preset-swatch" style="background:linear-gradient(135deg,#00c4cc,#0a84ff)"></div>
+                <span class="preset-name">โอเชียน</span>
+              </div>
+              <div class="preset-chip" onclick="applyPreset('night')">
+                <div class="preset-swatch" style="background:linear-gradient(135deg,#3e2723,#ff9800)"></div>
+                <span class="preset-name">ไฟหัวเตียง</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-time Cloud Command Log -->
+        <div class="card">
+          <div class="card-header" style="margin-bottom:8px;">
+            <span class="card-title">Cloud API Stream (Throttled 200ms)</span>
+            <button class="mini-run-btn" onclick="clearLog()">ล้าง Log</button>
+          </div>
+          <div id="apiLog" class="log-box"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: SMART (SHORTCUTS & AUTOMATION) ==================== -->
+      <section id="view-smart" class="view">
+        <!-- Shortcuts -->
+        <div class="section-header">
+          <span class="section-title">Shortcuts (แตะสั่งงานทันที)</span>
+          <button class="add-btn" onclick="openShortcutModal()">+ สร้างใหม่</button>
+        </div>
+        <div id="shortcutsGrid" class="shortcuts-grid"></div>
+
+        <!-- Automations -->
+        <div class="section-header" style="margin-top:6px;">
+          <span class="section-title">Automations (ทำงานอัตโนมัติ)</span>
+          <button class="add-btn" onclick="openAutoModal()">+ สร้างใหม่</button>
+        </div>
+        <div id="autoList" class="auto-list"></div>
+
+        <div class="card" style="margin-top:16px;">
+          <div class="card-title" style="margin-bottom:6px;">การทำงานของ Automation</div>
+          <div style="font-size:12px; color:var(--text-muted); line-height:1.55;">
+            • ขณะเปิดหน้าเว็บนี้ ระบบจะตรวจเวลาทุก 15 วินาที และยิงคำสั่ง Cloud API ให้อัตโนมัติทันทีที่ถึงเวลา<br/>
+            • หากต้องการให้ทำงานแม้ปิดหน้าเว็บ (24 ชม.) สามารถกด <b>Sync Automations ไปที่ Backend</b> ในหน้า Settings เพื่อให้ FastAPI/Cron บน Cloud รันแทนได้ครับ
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: SETTINGS & CLOUD API ==================== -->
+      <section id="view-settings" class="view">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">โหมดการเชื่อมต่อ (Connection Mode)</span>
+            <label class="ios-switch">
+              <input type="checkbox" id="liveModeToggle" onchange="toggleLiveMode()" />
+              <span class="track"></span>
+            </label>
+          </div>
+          <div style="font-size:12px; color:var(--text-muted); line-height:1.5;">
+            ปิด = <b>Demo Mode</b> (ทดลองเล่น UI, Color Wheel, Shortcuts, Automation ได้ทันที)<br/>
+            เปิด = <b>Live Cloud API</b> (ยิงคำสั่งจริงผ่าน Backend Bridge ไปยัง TP-Link Cloud โดยไม่ต้องอยู่วง Wi-Fi เดียวกัน)
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px;">ตั้งค่า TP-Link Cloud Bridge (No-2FA)</div>
+          <div class="field">
+            <label>Backend Bridge URL (FastAPI / Render / Railway)</label>
+            <input type="url" id="cfgBackendUrl" placeholder="https://my-tapo-bridge.onrender.com" />
+          </div>
+          <div class="field">
+            <label>ชื่อหลอดไฟที่แสดงในแอป</label>
+            <input type="text" id="cfgDeviceName" placeholder="Tapo L530 ห้องนอน" />
+          </div>
+          <div class="field">
+            <label>TP-Link Device ID (เลือกอัตโนมัติได้หลังเชื่อม Backend)</label>
+            <input type="text" id="cfgDeviceId" placeholder="8022XXXXXXXXXXXXXXXXXXXXXXXX" />
+          </div>
+          <div class="field">
+            <label>API Secret Key (กันคนอื่นมายิงเว็บเรา)</label>
+            <input type="password" id="cfgApiSecret" placeholder="my-secret-key-1234" />
+          </div>
+          <div style="display:flex; gap:10px; margin-top:14px;">
+            <button class="btn-primary" onclick="saveSettings()">บันทึกการตั้งค่า</button>
+          </div>
+          <div style="display:flex; gap:10px; margin-top:10px;">
+            <button class="btn-secondary" onclick="testBridgeConnection()">ทดสอบเชื่อมต่อ & Sync</button>
+            <button class="btn-secondary" onclick="syncAutomationsToBackend()">Sync Automation</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header" style="margin-bottom:8px;">
+            <span class="card-title">Backend Bridge (FastAPI + tplink-cloud-api)</span>
+            <button class="mini-run-btn" onclick="copyBackendCode()">คัดลอกโค้ด</button>
+          </div>
+          <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px; line-height:1.5;">
+            เนื่องจาก Browser ติด CORS ไม่ให้ยิงตรงเข้า TP-Link Cloud ให้นำโค้ด Python นี้ไปรันบน Render/Railway (ฟรี) โดยตั้ง ENV <code>TPLINK_EMAIL</code>, <code>TPLINK_PASSWORD</code> (บัญชีไม่เปิด 2FA) และ <code>API_SECRET</code>
+          </div>
+          <div id="backendSnippet" class="code-box"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <nav class="tab-bar">
+      <button class="tab-item active" data-tab="control" onclick="switchTab('control')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>
+        </svg>
+        <span>Control</span>
+      </button>
+      <button class="tab-item" data-tab="smart" onclick="switchTab('smart')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+        </svg>
+        <span>Smart</span>
+      </button>
+      <button class="tab-item" data-tab="settings" onclick="switchTab('settings')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span>Cloud</span>
+      </button>
+    </nav>
+
+    <!-- ==================== MODAL: CREATE SHORTCUT ==================== -->
+    <div id="shortcutModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'shortcutModal')">
+      <div class="modal-sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <span class="sheet-title">สร้าง Shortcut ใหม่</span>
+          <button class="sheet-close" onclick="closeModal('shortcutModal')">✕</button>
+        </div>
+        <div class="field">
+          <label>ชื่อ Shortcut</label>
+          <input type="text" id="scName" placeholder="เช่น โหมดอ่านหนังสือ" />
+        </div>
+        <div class="field">
+          <label>ไอคอน</label>
+          <select id="scIcon">
+            <option value="🎬">🎬 ดูหนัง (Movie)</option>
+            <option value="💻">💻 ทำงาน (Focus)</option>
+            <option value="🌙">🌙 เข้านอน (Sleep)</option>
+            <option value="🎉">🎉 ปาร์ตี้ (Party)</option>
+            <option value="☀️">☀️ ตื่นนอน (Morning)</option>
+            <option value="💡">💡 ทั่วไป (Light)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>คำสั่ง (Action)</label>
+          <select id="scAction" onchange="toggleScFields()">
+            <option value="current">ใช้ค่าสี & ความสว่างปัจจุบันของหลอดไฟ</option>
+            <option value="white">เปิดไฟ + แสงขาว (กำหนด K & ความสว่าง)</option>
+            <option value="color">เปิดไฟ + สี (กำหนด Hue & ความสว่าง)</option>
+            <option value="off">ปิดหลอดไฟ (Turn Off)</option>
+          </select>
+        </div>
+        <div id="scCustomFields" class="hidden">
+          <div class="field">
+            <label>ความสว่าง (1 - 100%)</label>
+            <input type="number" id="scBright" min="1" max="100" value="70" />
+          </div>
+          <div class="field" id="scTempWrap">
+            <label>อุณหภูมิแสง (2500 - 6500K)</label>
+            <input type="number" id="scTemp" min="2500" max="6500" step="100" value="3000" />
+          </div>
+          <div class="field hidden" id="scHueWrap">
+            <label>ค่าสี Hue (0 - 360°)</label>
+            <input type="number" id="scHue" min="0" max="360" value="200" />
+          </div>
+        </div>
+        <button class="btn-primary" onclick="saveNewShortcut()">บันทึก Shortcut</button>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: CREATE AUTOMATION ==================== -->
+    <div id="autoModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'autoModal')">
+      <div class="modal-sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <span class="sheet-title">สร้าง Automation ใหม่</span>
+          <button class="sheet-close" onclick="closeModal('autoModal')">✕</button>
+        </div>
+        <div class="field">
+          <label>ชื่อ Automation</label>
+          <input type="text" id="auName" placeholder="เช่น เปิดไฟตอนค่ำอัตโนมัติ" />
+        </div>
+        <div class="field">
+          <label>เงื่อนไข (When / Trigger)</label>
+          <select id="auTriggerType" onchange="toggleAutoTriggerFields()">
+            <option value="time">ตั้งเวลาทุกวัน (Time of Day)</option>
+            <option value="countdown">นับถอยหลัง (Countdown นาที)</option>
+          </select>
+        </div>
+        <div class="field" id="auTimeWrap">
+          <label>เวลาที่ทำงาน</label>
+          <input type="time" id="auTime" value="18:30" />
+        </div>
+        <div class="field hidden" id="auCountdownWrap">
+          <label>นับถอยหลังกี่นาที</label>
+          <input type="number" id="auMinutes" min="1" max="720" value="30" />
+        </div>
+        <div class="field">
+          <label>ให้ทำอะไร (Then / Action)</label>
+          <select id="auAction">
+            <option value="warm_70">เปิดไฟ วอร์มไวท์ 2700K (70%)</option>
+            <option value="daylight_100">เปิดไฟ เดย์ไลท์ 6500K (100%)</option>
+            <option value="night_10">เปิดไฟ ไฟหัวเตียง 2500K (10%)</option>
+            <option value="off">ปิดหลอดไฟ (Turn Off)</option>
+          </select>
+        </div>
+        <button class="btn-primary" onclick="saveNewAutomation()">บันทึก Automation</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'tapo_l530_webapp_v1';
+
+    const DEFAULT_STATE = {
+      bulb: {
+        device_on: true,
+        mode: 'color', // 'color' | 'white'
+        brightness: 80,
+        hue: 185,
+        saturation: 85,
+        color_temp: 4000
+      },
+      settings: {
+        liveMode: false,
+        backendUrl: '',
+        deviceName: 'Tapo L530 ห้องนอน',
+        deviceId: '',
+        apiSecret: ''
+      },
+      shortcuts: [
+        { id: 'sc1', name: 'ดูหนัง', icon: '🎬', color: '#bf5af2', payload: { device_on: true, brightness: 20, hue: 265, saturation: 80, color_temp: 0 } },
+        { id: 'sc2', name: 'ทำงานโฟกัส', icon: '💻', color: '#0a84ff', payload: { device_on: true, brightness: 100, color_temp: 6000 } },
+        { id: 'sc3', name: 'พักผ่อน', icon: '🌅', color: '#ff9f0a', payload: { device_on: true, brightness: 45, color_temp: 2700 } },
+        { id: 'sc4', name: 'ปิดไฟเข้านอน', icon: '🌙', color: '#5e5ce6', payload: { device_on: false } }
+      ],
+      automations: [
+        { id: 'au1', name: 'เปิดไฟต้อนรับกลับบ้าน', enabled: true, triggerType: 'time', time: '18:30', actionLabel: 'เปิดไฟ 2700K (70%)', payload: { device_on: true, brightness: 70, color_temp: 2700 }, lastFired: '' },
+        { id: 'au2', name: 'ปิดไฟอัตโนมัติตอนดึก', enabled: true, triggerType: 'time', time: '23:45', actionLabel: 'ปิดหลอดไฟ', payload: { device_on: false }, lastFired: '' }
+      ]
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          bulb: { ...DEFAULT_STATE.bulb, ...(parsed.bulb || {}) },
+          settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+          shortcuts: parsed.shortcuts || DEFAULT_STATE.shortcuts,
+          automations: parsed.automations || DEFAULT_STATE.automations
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function persistState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // =========================================================================
+    // REAL-TIME THROTTLED CLOUD DISPATCHER (Drop Stale + Coalesce)
+    // =========================================================================
+    const THROTTLE_MS = 200;
+    let pendingPayload = null;
+    let throttleTimer = null;
+    let inFlight = false;
+
+    function queueCloudCommand(partialPayload, immediate = false) {
+      pendingPayload = { ...(pendingPayload || {}), ...partialPayload };
+
+      if (immediate) {
+        clearTimeout(throttleTimer);
+        throttleTimer = null;
+        flushCloudCommand();
+        return;
+      }
+
+      if (!throttleTimer) {
+        throttleTimer = setTimeout(() => {
+          throttleTimer = null;
+          flushCloudCommand();
+        }, THROTTLE_MS);
+      }
+    }
+
+    async function flushCloudCommand() {
+      if (!pendingPayload) return;
+      if (inFlight) {
+        // Re-schedule to drop stale intermediate states and send only latest
+        if (!throttleTimer) {
+          throttleTimer = setTimeout(() => {
+            throttleTimer = null;
+            flushCloudCommand();
+          }, THROTTLE_MS);
+        }
+        return;
+      }
+
+      const payloadToSend = pendingPayload;
+      pendingPayload = null;
+      inFlight = true;
+      const t0 = performance.now();
+
+      try {
+        if (!state.settings.liveMode) {
+          // Simulate fast Cloud round-trip in Demo Mode
+          await new Promise(r => setTimeout(r, 45));
+          const ms = Math.round(performance.now() - t0);
+          document.getElementById('latencyBadge').textContent = `${ms} ms (Demo)`;
+          logApi(`[DEMO → L530] set_device_info ${JSON.stringify(payloadToSend)}`);
+        } else {
+          const base = state.settings.backendUrl.replace(/\/+$/, '');
+          if (!base) throw new Error('ยังไม่ได้ใส่ Backend Bridge URL');
+
+          const res = await fetch(`${base}/api/l530/set`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-API-Secret': state.settings.apiSecret || ''
+            },
+            body: JSON.stringify({
+              device_id: state.settings.deviceId,
+              params: payloadToSend
+            })
+          });
+
+          const ms = Math.round(performance.now() - t0);
+          document.getElementById('latencyBadge').textContent = `${ms} ms`;
+
+          if (!res.ok) {
+            const errText = await res.text();
+            throw new Error(`HTTP ${res.status}: ${errText}`);
+          }
+          logApi(`[CLOUD OK ${ms}ms] ${JSON.stringify(payloadToSend)}`);
+        }
+      } catch (err) {
+        logApi(`[ERROR] ${err.message}`);
+        showToast('ส่งคำสั่งไม่สำเร็จ: ' + err.message);
+      } finally {
+        inFlight = false;
+        if (pendingPayload) flushCloudCommand();
+      }
+    }
+
+    // =========================================================================
+    // COLOR MATH (HSV & KELVIN -> RGB)
+    // =========================================================================
+    function hsvToRgb(h, s, v) {
+      s /= 100; v /= 100;
+      const c = v * s;
+      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      const m = v - c;
+      let r = 0, g = 0, b = 0;
+      if (h < 60) [r, g, b] = [c, x, 0];
+      else if (h < 120) [r, g, b] = [x, c, 0];
+      else if (h < 180) [r, g, b] = [0, c, x];
+      else if (h < 240) [r, g, b] = [0, x, c];
+      else if (h < 300) [r, g, b] = [x, 0, c];
+      else [r, g, b] = [c, 0, x];
+      return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+    }
+
+    function kelvinToRgb(k) {
+      const temp = k / 100;
+      let r, g, b;
+      if (temp <= 66) {
+        r = 255;
+        g = Math.min(255, Math.max(0, 99.4708025861 * Math.log(temp) - 161.1195681661));
+        b = temp <= 19 ? 0 : Math.min(255, Math.max(0, 138.5177312231 * Math.log(temp - 10) - 305.0447927307));
+      } else {
+        r = Math.min(255, Math.max(0, 329.698727446 * Math.pow(temp - 60, -0.1332047592)));
+        g = Math.min(255, Math.max(0, 288.1221695283 * Math.pow(temp - 60, -0.0755148492)));
+        b = 255;
+      }
+      return [Math.round(r), Math.round(g), Math.round(b)];
+    }
+
+    function getCurrentRgbString() {
+      const b = state.bulb;
+      if (!b.device_on) return 'rgb(70, 78, 95)';
+      const [r, g, bl] = b.mode === 'white'
+        ? kelvinToRgb(b.color_temp)
+        : hsvToRgb(b.hue, b.saturation, 100);
+      return `rgb(${r}, ${g}, ${bl})`;
+    }
+
+    // =========================================================================
+    // UI RENDERING (OPTIMISTIC UI)
+    // =========================================================================
+    function renderBulbUI() {
+      const b = state.bulb;
+      const colorStr = getCurrentRgbString();
+      const intensity = b.device_on ? Math.max(0.2, b.brightness / 100) : 0;
+
+      // Ambient & Halo
+      const glow = document.getElementById('ambientGlow');
+      glow.style.background = colorStr;
+      glow.style.opacity = b.device_on ? (0.18 + intensity * 0.32) : 0.04;
+
+      const halo = document.getElementById('bulbHalo');
+      halo.style.background = colorStr;
+      halo.style.opacity = b.device_on ? (0.25 + intensity * 0.55) : 0;
+
+      const circle = document.getElementById('bulbCircle');
+      circle.style.borderColor = b.device_on ? colorStr : 'rgba(255,255,255,0.08)';
+      circle.style.boxShadow = b.device_on
+        ? `0 0 ${16 + b.brightness * 0.35}px ${colorStr}55`
+        : '0 10px 25px rgba(0,0,0,0.45)';
+
+      const icon = document.getElementById('bulbIcon');
+      icon.style.color = b.device_on ? colorStr : '#6b7280';
+
+      const label = document.getElementById('bulbStateLabel');
+      label.textContent = b.device_on ? 'ON' : 'OFF';
+      label.style.color = b.device_on ? colorStr : '#6b7280';
+
+      // Readouts
+      document.getElementById('brightnessVal').textContent = `${b.brightness}%`;
+      document.getElementById('brightnessSlider').value = b.brightness;
+      document.getElementById('tempVal').textContent = `${b.color_temp}K`;
+      document.getElementById('tempSlider').value = b.color_temp;
+
+      document.getElementById('readoutMode').textContent = b.mode === 'white' ? 'White' : 'Color';
+      document.getElementById('readoutBrightness').textContent = `${b.brightness}%`;
+      document.getElementById('readoutColor').textContent = b.mode === 'white'
+        ? `${b.color_temp}K`
+        : `H:${b.hue}° S:${b.saturation}%`;
+
+      // Update wheel thumb position
+      updateWheelThumb(b.hue, b.saturation);
+      persistState();
+    }
+
+    function renderHeaderStatus() {
+      document.getElementById('deviceTitle').textContent = state.settings.deviceName || 'Tapo L530';
+      const dot = document.getElementById('statusDot');
+      const txt = document.getElementById('statusText');
+      if (state.settings.liveMode) {
+        dot.className = 'status-dot';
+        txt.textContent = 'Live Cloud API · Connected';
+      } else {
+        dot.className = 'status-dot demo';
+        txt.textContent = 'Demo Mode · พร้อมสลับเป็น Cloud';
+      }
+      document.getElementById('liveModeToggle').checked = state.settings.liveMode;
+    }
+
+    // =========================================================================
+    // BULB ACTIONS
+    // =========================================================================
+    function togglePower() {
+      state.bulb.device_on = !state.bulb.device_on;
+      renderBulbUI();
+      queueCloudCommand({ device_on: state.bulb.device_on }, true);
+    }
+
+    function setLightMode(mode) {
+      document.querySelectorAll('.seg-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === mode);
+      });
+      document.getElementById('panel-color').classList.toggle('hidden', mode !== 'color');
+      document.getElementById('panel-white').classList.toggle('hidden', mode !== 'white');
+      document.getElementById('panel-preset').classList.toggle('hidden', mode !== 'preset');
+
+      if (mode === 'color' || mode === 'white') {
+        state.bulb.mode = mode;
+        renderBulbUI();
+      }
+    }
+
+    function pickQuickColor(hue, sat) {
+      state.bulb.device_on = true;
+      state.bulb.mode = 'color';
+      state.bulb.hue = hue;
+      state.bulb.saturation = sat;
+      renderBulbUI();
+      queueCloudCommand({ device_on: true, hue, saturation: sat, color_temp: 0 }, true);
+    }
+
+    const PRESETS = {
+      movie:  { device_on: true, mode: 'color', brightness: 20, hue: 270, saturation: 80, color_temp: 0 },
+      focus:  { device_on: true, mode: 'white', brightness: 100, color_temp: 6000 },
+      relax:  { device_on: true, mode: 'white', brightness: 45, color_temp: 2700 },
+      sunset: { device_on: true, mode: 'color', brightness: 65, hue: 15, saturation: 92, color_temp: 0 },
+      ocean:  { device_on: true, mode: 'color', brightness: 75, hue: 195, saturation: 88, color_temp: 0 },
+      night:  { device_on: true, mode: 'white', brightness: 8, color_temp: 2500 }
+    };
+
+    function applyPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      applyPayloadToBulb(p, true);
+      showToast(`ใช้โหมดเรียบร้อย`);
+    }
+
+    function applyPayloadToBulb(payload, immediate = true) {
+      if (typeof payload.device_on === 'boolean') state.bulb.device_on = payload.device_on;
+      if (typeof payload.brightness === 'number') state.bulb.brightness = payload.brightness;
+      if (typeof payload.color_temp === 'number' && payload.color_temp > 0) {
+        state.bulb.mode = 'white';
+        state.bulb.color_temp = payload.color_temp;
+      } else if (typeof payload.hue === 'number') {
+        state.bulb.mode = 'color';
+        state.bulb.hue = payload.hue;
+        if (typeof payload.saturation === 'number') state.bulb.saturation = payload.saturation;
+      }
+      renderBulbUI();
+
+      // Strip UI-only 'mode' field before sending to Tapo Cloud
+      const cleanPayload = { ...payload };
+      delete cleanPayload.mode;
+      queueCloudCommand(cleanPayload, immediate);
+    }
+
+    // Sliders
+    document.getElementById('brightnessSlider').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      state.bulb.device_on = true;
+      state.bulb.brightness = val;
+      renderBulbUI();
+      queueCloudCommand({ device_on: true, brightness: val });
+    });
+
+    document.getElementById('tempSlider').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      state.bulb.device_on = true;
+      state.bulb.mode = 'white';
+      state.bulb.color_temp = val;
+      renderBulbUI();
+      queueCloudCommand({ device_on: true, color_temp: val });
+    });
+
+    // =========================================================================
+    // HTML5 CANVAS COLOR WHEEL (Touch + Mouse Real-time Drag)
+    // =========================================================================
+    const canvas = document.getElementById('colorWheel');
+    const ctx = canvas.getContext('2d');
+    const wheelRadius = canvas.width / 2;
+
+    function drawColorWheel() {
+      const img = ctx.createImageData(canvas.width, canvas.height);
+      const data = img.data;
+      for (let y = 0; y < canvas.height; y++) {
+        for (let x = 0; x < canvas.width; x++) {
+          const dx = x - wheelRadius;
+          const dy = y - wheelRadius;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist <= wheelRadius) {
+            let angle = Math.atan2(dy, dx) * (180 / Math.PI);
+            if (angle < 0) angle += 360;
+            const sat = Math.min(100, (dist / wheelRadius) * 100);
+            const [r, g, b] = hsvToRgb(angle, sat, 100);
+            const idx = (y * canvas.width + x) * 4;
+            data[idx] = r;
+            data[idx + 1] = g;
+            data[idx + 2] = b;
+            data[idx + 3] = 255;
+          }
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    function updateWheelThumb(hue, sat) {
+      const rad = (hue * Math.PI) / 180;
+      const dist = (sat / 100) * (wheelRadius - 6);
+      const x = wheelRadius + Math.cos(rad) * dist;
+      const y = wheelRadius + Math.sin(rad) * dist;
+      const thumb = document.getElementById('wheelThumb');
+      thumb.style.left = `${x}px`;
+      thumb.style.top = `${y}px`;
+      const [r, g, b] = hsvToRgb(hue, sat, 100);
+      thumb.style.background = `rgb(${r},${g},${b})`;
+    }
+
+    let draggingWheel = false;
+    function handleWheelPointer(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const dx = clientX - rect.left - rect.width / 2;
+      const dy = clientY - rect.top - rect.height / 2;
+      const maxR = rect.width / 2;
+      const dist = Math.min(maxR, Math.sqrt(dx * dx + dy * dy));
+      let hue = Math.round(Math.atan2(dy, dx) * (180 / Math.PI));
+      if (hue < 0) hue += 360;
+      const sat = Math.max(1, Math.round((dist / maxR) * 100));
+
+      state.bulb.device_on = true;
+      state.bulb.mode = 'color';
+      state.bulb.hue = hue;
+      state.bulb.saturation = sat;
+      renderBulbUI();
+      queueCloudCommand({ device_on: true, hue, saturation: sat, color_temp: 0 });
+    }
+
+    const wheelStage = document.getElementById('wheelStage');
+    wheelStage.addEventListener('pointerdown', (e) => {
+      draggingWheel = true;
+      wheelStage.setPointerCapture(e.pointerId);
+      handleWheelPointer(e.clientX, e.clientY);
+    });
+    wheelStage.addEventListener('pointermove', (e) => {
+      if (!draggingWheel) return;
+      handleWheelPointer(e.clientX, e.clientY);
+    });
+    wheelStage.addEventListener('pointerup', () => { draggingWheel = false; });
+
+    // =========================================================================
+    // SMART: SHORTCUTS & AUTOMATIONS
+    // =========================================================================
+    function renderShortcuts() {
+      const grid = document.getElementById('shortcutsGrid');
+      grid.innerHTML = state.shortcuts.map(sc => {
+        const meta = sc.payload.device_on === false
+          ? 'ปิดหลอดไฟ'
+          : (sc.payload.color_temp ? `${sc.payload.color_temp}K · ${sc.payload.brightness || 100}%` : `สี H:${sc.payload.hue}° · ${sc.payload.brightness || 100}%`);
+        return `
+          <div class="shortcut-card" onclick="runShortcut('${sc.id}')">
+            <div class="shortcut-top">
+              <div class="shortcut-icon" style="background:${sc.color}26; color:${sc.color}">${sc.icon}</div>
+              <button class="icon-del" onclick="deleteShortcut(event, '${sc.id}')" title="ลบ">✕</button>
+            </div>
+            <div>
+              <div class="shortcut-name">${escapeHtml(sc.name)}</div>
+              <div class="shortcut-meta">${meta}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function runShortcut(id) {
+      const sc = state.shortcuts.find(s => s.id === id);
+      if (!sc) return;
+      applyPayloadToBulb(sc.payload, true);
+      showToast(`รัน Shortcut: ${sc.name}`);
+    }
+
+    function deleteShortcut(e, id) {
+      e.stopPropagation();
+      state.shortcuts = state.shortcuts.filter(s => s.id !== id);
+      persistState();
+      renderShortcuts();
+    }
+
+    function openShortcutModal() {
+      document.getElementById('scName').value = '';
+      document.getElementById('scAction').value = 'current';
+      toggleScFields();
+      document.getElementById('shortcutModal').classList.add('open');
+    }
+
+    function toggleScFields() {
+      const act = document.getElementById('scAction').value;
+      const wrap = document.getElementById('scCustomFields');
+      wrap.classList.toggle('hidden', act === 'current' || act === 'off');
+      document.getElementById('scTempWrap').classList.toggle('hidden', act !== 'white');
+      document.getElementById('scHueWrap').classList.toggle('hidden', act !== 'color');
+    }
+
+    function saveNewShortcut() {
+      const name = document.getElementById('scName').value.trim() || 'Shortcut ใหม่';
+      const icon = document.getElementById('scIcon').value;
+      const act = document.getElementById('scAction').value;
+      let payload = {};
+      let color = '#00c4cc';
+
+      if (act === 'off') {
+        payload = { device_on: false };
+        color = '#5e5ce6';
+      } else if (act === 'current') {
+        payload = state.bulb.mode === 'white'
+          ? { device_on: true, brightness: state.bulb.brightness, color_temp: state.bulb.color_temp }
+          : { device_on: true, brightness: state.bulb.brightness, hue: state.bulb.hue, saturation: state.bulb.saturation, color_temp: 0 };
+      } else if (act === 'white') {
+        payload = {
+          device_on: true,
+          brightness: parseInt(document.getElementById('scBright').value, 10) || 70,
+          color_temp: parseInt(document.getElementById('scTemp').value, 10) || 3000
+        };
+        color = '#ff9f0a';
+      } else if (act === 'color') {
+        payload = {
+          device_on: true,
+          brightness: parseInt(document.getElementById('scBright').value, 10) || 70,
+          hue: parseInt(document.getElementById('scHue').value, 10) || 200,
+          saturation: 85,
+          color_temp: 0
+        };
+        color = '#bf5af2';
+      }
+
+      state.shortcuts.push({ id: 'sc_' + Date.now(), name, icon, color, payload });
+      persistState();
+      renderShortcuts();
+      closeModal('shortcutModal');
+      showToast('เพิ่ม Shortcut แล้ว');
+    }
+
+    // Automations
+    function renderAutomations() {
+      const list = document.getElementById('autoList');
+      if (!state.automations.length) {
+        list.innerHTML = `<div class="card" style="text-align:center; color:var(--text-muted); font-size:13px;">ยังไม่มี Automation กด "+ สร้างใหม่" ด้านบน</div>`;
+        return;
+      }
+      list.innerHTML = state.automations.map(au => {
+        const triggerText = au.triggerType === 'time'
+          ? `ทุกวันเวลา ${au.time}`
+          : `นับถอยหลัง ${au.minutes} นาที (ทำงานเวลา ${au.targetTime || '-'})`;
+        return `
+          <div class="auto-card">
+            <div class="auto-info">
+              <div class="auto-title">${escapeHtml(au.name)}</div>
+              <div class="auto-desc">เมื่อ: ${triggerText}<br/>ทำ: ${escapeHtml(au.actionLabel)}</div>
+            </div>
+            <div class="auto-actions">
+              <button class="mini-run-btn" onclick="testAutomation('${au.id}')">เทส</button>
+              <label class="ios-switch">
+                <input type="checkbox" ${au.enabled ? 'checked' : ''} onchange="toggleAutomation('${au.id}', this.checked)" />
+                <span class="track"></span>
+              </label>
+              <button class="icon-del" onclick="deleteAutomation('${au.id}')" title="ลบ">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleAutomation(id, enabled) {
+      const au = state.automations.find(a => a.id === id);
+      if (au) {
+        au.enabled = enabled;
+        persistState();
+        showToast(enabled ? `เปิดใช้ "${au.name}"` : `ปิด "${au.name}"`);
+      }
+    }
+
+    function testAutomation(id) {
+      const au = state.automations.find(a => a.id === id);
+      if (!au) return;
+      applyPayloadToBulb(au.payload, true);
+      showToast(`ทดสอบ Automation: ${au.name}`);
+    }
+
+    function deleteAutomation(id) {
+      state.automations = state.automations.filter(a => a.id !== id);
+      persistState();
+      renderAutomations();
+    }
+
+    function openAutoModal() {
+      document.getElementById('auName').value = '';
+      document.getElementById('auTriggerType').value = 'time';
+      toggleAutoTriggerFields();
+      document.getElementById('autoModal').classList.add('open');
+    }
+
+    function toggleAutoTriggerFields() {
+      const type = document.getElementById('auTriggerType').value;
+      document.getElementById('auTimeWrap').classList.toggle('hidden', type !== 'time');
+      document.getElementById('auCountdownWrap').classList.toggle('hidden', type !== 'countdown');
+    }
+
+    function saveNewAutomation() {
+      const name = document.getElementById('auName').value.trim() || 'Automation ใหม่';
+      const triggerType = document.getElementById('auTriggerType').value;
+      const actionKey = document.getElementById('auAction').value;
+
+      const actionMap = {
+        warm_70:      { label: 'เปิดไฟ วอร์มไวท์ 2700K (70%)', payload: { device_on: true, brightness: 70, color_temp: 2700 } },
+        daylight_100: { label: 'เปิดไฟ เดย์ไลท์ 6500K (100%)', payload: { device_on: true, brightness: 100, color_temp: 6500 } },
+        night_10:     { label: 'เปิดไฟ ไฟหัวเตียง 2500K (10%)', payload: { device_on: true, brightness: 10, color_temp: 2500 } },
+        off:          { label: 'ปิดหลอดไฟ', payload: { device_on: false } }
+      };
+      const chosen = actionMap[actionKey];
+
+      const item = {
+        id: 'au_' + Date.now(),
+        name,
+        enabled: true,
+        triggerType,
+        actionLabel: chosen.label,
+        payload: chosen.payload,
+        lastFired: ''
+      };
+
+      if (triggerType === 'time') {
+        item.time = document.getElementById('auTime').value || '18:30';
+      } else {
+        const mins = Math.max(1, parseInt(document.getElementById('auMinutes').value, 10) || 30);
+        const target = new Date(Date.now() + mins * 60000);
+        item.minutes = mins;
+        item.targetEpoch = target.getTime();
+        item.targetTime = target.toTimeString().slice(0, 5);
+      }
+
+      state.automations.push(item);
+      persistState();
+      renderAutomations();
+      closeModal('autoModal');
+      showToast('สร้าง Automation เรียบร้อย');
+    }
+
+    // Live Client-side Automation Engine (checks every 15s)
+    setInterval(() => {
+      const now = new Date();
+      const hhmm = now.toTimeString().slice(0, 5);
+      const todayKey = `${now.toISOString().slice(0, 10)}_${hhmm}`;
+      let changed = false;
+
+      state.automations.forEach(au => {
+        if (!au.enabled) return;
+        if (au.triggerType === 'time' && au.time === hhmm && au.lastFired !== todayKey) {
+          au.lastFired = todayKey;
+          changed = true;
+          applyPayloadToBulb(au.payload, true);
+          logApi(`[AUTO FIRED] ${au.name} @ ${hhmm}`);
+          showToast(`⚡ Automation ทำงาน: ${au.name}`);
+        } else if (au.triggerType === 'countdown' && au.targetEpoch && Date.now() >= au.targetEpoch) {
+          au.enabled = false;
+          changed = true;
+          applyPayloadToBulb(au.payload, true);
+          logApi(`[TIMER FIRED] ${au.name}`);
+          showToast(`⏱️ นับถอยหลังครบกำหนด: ${au.name}`);
+        }
+      });
+
+      if (changed) {
+        persistState();
+        renderAutomations();
+      }
+    }, 15000);
+
+    // =========================================================================
+    // SETTINGS & BACKEND BRIDGE
+    // =========================================================================
+    function populateSettingsForm() {
+      document.getElementById('cfgBackendUrl').value = state.settings.backendUrl || '';
+      document.getElementById('cfgDeviceName').value = state.settings.deviceName || 'Tapo L530 ห้องนอน';
+      document.getElementById('cfgDeviceId').value = state.settings.deviceId || '';
+      document.getElementById('cfgApiSecret').value = state.settings.apiSecret || '';
+      document.getElementById('liveModeToggle').checked = state.settings.liveMode;
+    }
+
+    function toggleLiveMode() {
+      state.settings.liveMode = document.getElementById('liveModeToggle').checked;
+      persistState();
+      renderHeaderStatus();
+      showToast(state.settings.liveMode ? 'สลับเป็น Live Cloud API แล้ว' : 'สลับเป็น Demo Mode แล้ว');
+    }
+
+    function saveSettings() {
+      state.settings.backendUrl = document.getElementById('cfgBackendUrl').value.trim();
+      state.settings.deviceName = document.getElementById('cfgDeviceName').value.trim() || 'Tapo L530';
+      state.settings.deviceId = document.getElementById('cfgDeviceId').value.trim();
+      state.settings.apiSecret = document.getElementById('cfgApiSecret').value.trim();
+      persistState();
+      renderHeaderStatus();
+      showToast('บันทึกการตั้งค่าแล้ว');
+    }
+
+    async function testBridgeConnection() {
+      saveSettings();
+      const base = state.settings.backendUrl.replace(/\/+$/, '');
+      if (!base) return showToast('กรุณากรอก Backend Bridge URL ก่อน');
+      try {
+        const res = await fetch(`${base}/api/devices`, {
+          headers: { 'X-API-Secret': state.settings.apiSecret || '' }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (data.devices && data.devices.length > 0 && !state.settings.deviceId) {
+          state.settings.deviceId = data.devices[0].device_id;
+          document.getElementById('cfgDeviceId').value = state.settings.deviceId;
+          persistState();
+        }
+        logApi(`[BRIDGE OK] พบอุปกรณ์ ${data.devices?.length || 0} ตัว`);
+        showToast('เชื่อมต่อ Cloud Bridge สำเร็จ!');
+      } catch (err) {
+        logApi(`[BRIDGE ERR] ${err.message}`);
+        showToast('เชื่อมต่อไม่ได้: ' + err.message);
+      }
+    }
+
+    async function syncAutomationsToBackend() {
+      saveSettings();
+      const base = state.settings.backendUrl.replace(/\/+$/, '');
+      if (!base) return showToast('กรุณากรอก Backend Bridge URL ก่อน');
+      try {
+        const res = await fetch(`${base}/api/automations/sync`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-API-Secret': state.settings.apiSecret || ''
+          },
+          body: JSON.stringify({
+            device_id: state.settings.deviceId,
+            automations: state.automations
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        showToast('Sync Automation ไปยัง Cloud Server แล้ว');
+      } catch (err) {
+        showToast('Sync ไม่สำเร็จ: ' + err.message);
+      }
+    }
+
+    const BACKEND_PYTHON_CODE = `# main.py (Deploy ฟรีบน Render / Railway)
+# pip install fastapi uvicorn tplink-cloud-api apscheduler
+import os
+from fastapi import FastAPI, Header, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from tplinkcloud import TPLinkDeviceManager
+
+app = FastAPI()
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+EMAIL = os.environ["TPLINK_EMAIL"]
+PASSWORD = os.environ["TPLINK_PASSWORD"]
+SECRET = os.environ.get("API_SECRET", "")
+manager = None
+
+@app.on_event("startup")
+async def startup():
+    global manager
+    # Keep-Alive Login (No-2FA) เก็บ Token ไว้ใน RAM เพื่อให้ Real-time ที่สุด
+    manager = TPLinkDeviceManager(EMAIL, PASSWORD)
+    await manager.get_devices()
+
+@app.get("/api/devices")
+async def list_devices(x_api_secret: str = Header(default="")):
+    if SECRET and x_api_secret != SECRET:
+        raise HTTPException(401, "Invalid Secret")
+    devs = await manager.get_devices()
+    return {"devices": [{"device_id": d.device_id, "alias": d.get_alias()} for d in devs]}
+
+@app.post("/api/l530/set")
+async def set_l530(body: dict, x_api_secret: str = Header(default="")):
+    if SECRET and x_api_secret != SECRET:
+        raise HTTPException(401, "Invalid Secret")
+    dev = await manager.find_device_by_id(body["device_id"])
+    # ส่งคำสั่ง set_device_info ผ่าน Cloud Passthrough
+    res = await dev.passthrough({"method": "set_device_info", "params": body["params"]})
+    return {"ok": True, "result": res}`;
+
+    function copyBackendCode() {
+      navigator.clipboard?.writeText(BACKEND_PYTHON_CODE);
+      showToast('คัดลอกโค้ด Backend แล้ว');
+    }
+
+    // =========================================================================
+    // NAVIGATION, MODALS, TOAST, LOGGING
+    // =========================================================================
+    function switchTab(tab) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${tab}`).classList.add('active');
+      document.querySelectorAll('.tab-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function closeModalOnBackdrop(e, id) { if (e.target.id === id) closeModal(id); }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function logApi(line) {
+      const box = document.getElementById('apiLog');
+      const time = new Date().toTimeString().slice(0, 8);
+      box.innerHTML = `<div>[${time}] ${escapeHtml(line)}</div>` + box.innerHTML;
+    }
+
+    function clearLog() { document.getElementById('apiLog').innerHTML = ''; }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    // =========================================================================
+    // BOOTSTRAP
+    // =========================================================================
+    drawColorWheel();
+    document.getElementById('backendSnippet').textContent = BACKEND_PYTHON_CODE;
+    populateSettingsForm();
+    renderHeaderStatus();
+    renderBulbUI();
+    renderShortcuts();
+    renderAutomations();
+    logApi('ระบบพร้อมใช้งาน (Demo Mode) — ลองลากสีหรือกด Shortcut ได้เลย');
+  </script>
+</body>
+</html>
