@@ -1,4 +1,3 @@
 fastapi
 uvicorn
 tplink-cloud-api
-apscheduler
