@@ -68,7 +68,7 @@ async def automation_loop():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global manager
-    manager = TPLinkDeviceManager(EMAIL, PASSWORD)
+    manager = TPLinkDeviceManager(EMAIL, PASSWORD, include_tapo=True)
     await manager.get_devices()
     task = asyncio.create_task(automation_loop())
     yield
