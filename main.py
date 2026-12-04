@@ -127,3 +127,25 @@ async def sync_automations(body: dict, x_api_secret: str = Header(default="")):
 async def get_automations(x_api_secret: str = Header(default="")):
     verify_secret(x_api_secret)
     return {"device_id": synced_device_id, "automations": synced_automations}
+
+@app.get("/api/debug")
+async def debug_cloud(x_api_secret: str = Header(default="")):
+    verify_secret(x_api_secret)
+    attrs = [a for a in dir(manager) if not a.startswith("__")]
+    kasa_raw = None
+    tapo_raw = None
+    try:
+        if hasattr(manager, "_kasa_api") and manager._kasa_api:
+            kasa_raw = await manager._kasa_api.get_device_info_list()
+    except Exception as e:
+        kasa_raw = str(e)
+    try:
+        if hasattr(manager, "_tapo_api") and manager._tapo_api:
+            tapo_raw = await manager._tapo_api.get_device_info_list()
+    except Exception as e:
+        tapo_raw = str(e)
+    return {
+        "manager_attrs": attrs,
+        "kasa_raw": kasa_raw,
+        "tapo_raw": tapo_raw,
+    }
